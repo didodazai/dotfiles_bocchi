@@ -5,16 +5,34 @@ let
     system = pkgs.stdenv.hostPlatform.system;
     config.allowUnfree = true;
   };
+  sunsama = let
+    pname = "sunsama";
+    version = "3.5.24";
+    src = appsPkgs.fetchurl {
+      url = "https://desktop.sunsama.com/linux/appImage/x64";
+      hash = "sha256-vpYNZp+NHQV0cTcuNXcjjIuI/uG+MdInsP/WLRsgnBE=";
+    };
+    appimageContents = appsPkgs.appimageTools.extract { inherit pname version src; };
+  in appsPkgs.appimageTools.wrapType2 {
+    inherit pname version src;
+    extraInstallCommands = ''
+      install -Dm444 ${appimageContents}/sunsama.desktop $out/share/applications/sunsama.desktop
+      install -Dm444 {${appimageContents}/usr,$out}/share/icons/hicolor/512x512/apps/sunsama.png
+      substituteInPlace $out/share/applications/sunsama.desktop \
+        --replace-fail 'Exec=AppRun' 'Exec=sunsama'
+    '';
+    meta = appsPkgs.sunsama.meta;
+  };
 in
 {
   imports = [
     ./common.nix
   ];
 
-  # Sunsama somente no frieren, aproveitando o nixpkgs-apps ja fixado.
+  # Sunsama atualizado exclusivamente no frieren, com AppImage oficial fixada por hash.
   # Celluloid usa o nixpkgs base para reproduzir videos locais.
   home.packages = [
-    appsPkgs.sunsama
+    sunsama
     pkgs.celluloid
 
     # Herdr Desktop e Core exclusivos do frieren, gerenciados pelo Nix.
